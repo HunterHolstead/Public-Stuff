@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vet Clinic Queue</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+
+    th {
+      background: #eee;
+    }
+
+    tr:nth-child(even) {
+      background: #fafafa;
+    }
+
+    .priority-3 {
+      font-weight: bold;
+      color: #b00000;
+    }
+
+    .priority-2 {
+      font-weight: bold;
+      color: #e67e22;
+    }
+
+    .priority-1 {
+      font-weight: bold;
+      color: #27ae60;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-gap: 10px;
+      margin-top: 20px;
+    }
+
+    form label {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 3px;
+    }
+
+    form input, form select, form textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px;
+    }
+
+    form textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .full-width {
+      grid-column: 1 / 3;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #3498db;
+      color: white;
+    }
+
+    .btn-danger {
+      background: #e74c3c;
+      color: white;
+    }
+
+    .status-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      text-transform: capitalize;
+    }
+
+    .status-waiting {
+      background: #f1c40f22;
+      border: 1px solid #f1c40f;
+    }
+
+    .status-in_progress {
+      background: #3498db22;
+      border: 1px solid #3498db;
+    }
+
+    .status-done {
+      background: #2ecc7122;
+      border: 1px solid #2ecc71;
+    }
+
+    #message {
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+
+    #message.error {
+      color: #e74c3c;
+    }
+
+    #message.success {
+      color: #27ae60;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Vet Clinic Queue</h1>
+
+    <div id="message"></div>
+
+    <table id="queue-table">
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Name</th>
+          <th>Species</th>
+          <th>Issue</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="queue-body">
+        <!-- rows injected by JS -->
+      </tbody>
+    </table>
+
+    <h2>Add New Animal</h2>
+    <form id="add-form">
+      <div>
+        <label for="name">Name</label>
+        <input id="name" name="name" required />
+      </div>
+
+      <div>
+        <label for="species">Species</label>
+        <input id="species" name="species" placeholder="Dog, Cat, etc." required />
+      </div>
+
+      <div>
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority" required>
+          <option value="3">3 - Emergency</option>
+          <option value="2">2 - Urgent</option>
+          <option value="1">1 - Routine</option>
+        </select>
+      </div>
+
+      <div class="full-width">
+        <label for="issue">Issue / Notes</label>
+        <textarea id="issue" name="issue" required></textarea>
+      </div>
+
+      <div class="full-width">
+        <button type="submit" class="btn-primary">Add to Queue</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const queueBody = document.getElementById("queue-body");
+    const messageDiv = document.getElementById("message");
+    const addForm = document.getElementById("add-form");
+
+    function showMessage(text, type = "success") {
+      messageDiv.textContent = text;
+      messageDiv.className = type;
+      if (!text) return;
+      setTimeout(() => {
+        messageDiv.textContent = "";
+        messageDiv.className = "";
+      }, 4000);
+    }
+
+    async function fetchQueue() {
+      try {
+        const res = await fetch("/api/queue");
+        if (!res.ok) throw new Error("Failed to fetch queue");
+        const data = await res.json();
+        renderQueue(data);
+      } catch (err) {
+        console.error(err);
+        showMessage("Error loading queue", "error");
+      }
+    }
+
+    function renderQueue(queue) {
+      queueBody.innerHTML = "";
+      queue.forEach(item => {
+        const tr = document.createElement("tr");
+        const priorityClass = `priority-${item.priority}`;
+        const statusClass = `status-${(item.status || "waiting").replace(" ", "_")}`;
+
+        tr.innerHTML = `
+          <td class="${priorityClass}">${item.priority}</td>
+          <td>${item.name}</td>
+          <td>${item.species}</td>
+          <td>${item.issue}</td>
+          <td><span class="status-badge ${statusClass}">${item.status}</span></td>
+          <td>
+            <button class="btn-primary" onclick="updateStatus('${item.id}', 'in progress')">Start</button>
+            <button class="btn-primary" onclick="updateStatus('${item.id}', 'done')">Done</button>
+            <button class="btn-danger" onclick="deleteItem('${item.id}')">Remove</button>
+          </td>
+        `;
+        queueBody.appendChild(tr);
+      });
+    }
+
+    async function addItem(event) {
+      event.preventDefault();
+
+      const formData = new FormData(addForm);
+      const payload = {
+        name: formData.get("name"),
+        species: formData.get("species"),
+        priority: parseInt(formData.get("priority"), 10),
+        issue: formData.get("issue"),
+        status: "waiting"
+      };
+
+      try {
+        const res = await fetch("/api/queue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "Failed to add item");
+        }
+
+        addForm.reset();
+        showMessage("Animal added to queue");
+        fetchQueue(); // refresh
+      } catch (err) {
+        console.error(err);
+        showMessage(err.message, "error");
+      }
+    }
+
+    async function updateStatus(id, status) {
+      try {
+        const res = await fetch(`/api/queue/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "Failed to update status");
+        }
+
+        fetchQueue();
+      } catch (err) {
+        console.error(err);
+        showMessage(err.message, "error");
+      }
+    }
+
+    async function deleteItem(id) {
+      if (!confirm("Remove this entry from the queue?")) return;
+      try {
+        const res = await fetch(`/api/queue/${id}`, {
+          method: "DELETE"
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || "Failed to delete item");
+        }
+
+        fetchQueue();
+      } catch (err) {
+        console.error(err);
+        showMessage(err.message, "error");
+      }
+    }
+
+    addForm.addEventListener("submit", addItem);
+
+    // Initial load
+    fetchQueue();
+
+    // Poll for updates every 3 seconds to keep multiple clients in sync
+    setInterval(fetchQueue, 3000);
+  </script>
+</body>
+</html>

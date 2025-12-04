@@ -1,0 +1,44 @@
+{
+  "queue": [
+    {
+      "id": "f878ae6a-a38c-4c63-8436-58aae2e78592",
+      "name": "Ivy",
+      "species": "Dog",
+      "priority": 1,
+      "issue": "Ivy needs anxiety medication",
+      "status": "waiting",
+      "created_at": "2025-12-04T02:41:46.156829Z",
+      "updated_at": "2025-12-04T02:41:46.156829Z"
+    },
+    {
+      "id": "ece21ba5-1d16-4028-8b4f-bcd8c08095a2",
+      "name": "Lola",
+      "species": "Dog",
+      "priority": 3,
+      "issue": "Lola desperately needs her mother's affection",
+      "status": "waiting",
+      "created_at": "2025-12-04T02:42:10.447214Z",
+      "updated_at": "2025-12-04T02:42:10.447214Z"
+    },
+    {
+      "id": "18a8aa77-3e4c-4321-9b94-0b636ccb9921",
+      "name": "Ellie",
+      "species": "Dog",
+      "priority": 2,
+      "issue": "Ellie is a raging asshole",
+      "status": "waiting",
+      "created_at": "2025-12-04T02:43:07.860075Z",
+      "updated_at": "2025-12-04T02:43:07.860075Z"
+    },
+    {
+      "id": "bcf28231-ba99-41c2-9312-16e10c9e2b97",
+      "name": "Sunny",
+      "species": "Bird",
+      "priority": 1,
+      "issue": "Sunny needs her water cleaned",
+      "status": "waiting",
+      "created_at": "2025-12-04T02:47:06.419367Z",
+      "updated_at": "2025-12-04T02:47:06.419367Z"
+    }
+  ]
+}
